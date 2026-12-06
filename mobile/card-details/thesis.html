@@ -1,0 +1,117 @@
+<template id="thesis-detail">
+  <article class="thesis-content" aria-label="Master’s thesis case study" tabindex="0">
+    <header>
+      <p class="thesis-meta">Master’s thesis</p>
+      <h1>Quantifying Neural Adaptability</h1>
+      <p class="thesis-subtitle">A Reproducibility Study of Hypencoder</p>
+      <p class="thesis-meta">Health NLP Lab, Tübingen<br>Supervised by Prof. Carsten Eickhoff, Asst. Prof. Harrisen Scells </p>
+    </header>
+    <section aria-labelledby="thesis-overview">
+      <h2 id="thesis-overview">Overview</h2>
+      <p>Search models face a trade-off between speed and retrieval quality. Bi-encoders are fast because they precompute document embeddings and score relevance using a simple dot product. Cross-encoders process the query and document together, capturing richer relationships at a higher computational cost.</p>
+      <p><a href="https://arxiv.org/abs/2502.05364" target="_blank" rel="noopener noreferrer">Hypencoder</a> explores a middle ground: it keeps precomputed document vectors, but replaces the dot product with a small neural network generated for each query. This enables more expressive relevance scoring while retaining efficient retrieval.</p>
+      <p>My thesis investigates whether this approach can be reproduced, how its scoring networks adapt to different queries, and how closely it can learn from stronger cross-encoder teachers.</p>
+    </section>
+    <section aria-labelledby="thesis-method">
+      <h2 id="thesis-method">Method</h2>
+      <h3>How Hypencoder works</h3>
+      <p>The paper uses Radon’s theorem to show a limitation of inner-product scoring: for fixed document embeddings, some possible relevance patterns cannot be perfectly ranked by an inner product.</p>
+      <p>Hypencoder uses a hypernetwork to generate the weights of a small scoring network for each query. Precomputed document vectors are fed directly into this network, enabling non-linear relevance scoring without jointly encoding each query–document pair.</p>
+      <dl class="thesis-models">
+        <div><dt>Bi-encoder</dt>
+          <p class="thesis-meta">Fast</p>
+          <dd>Query → vector<br><strong>score = q · d</strong></dd>
+        </div>
+
+        <div><dt>Cross-encoder</dt>
+          <p class="thesis-meta">Slow, but with quality retrieval</p>
+          <dd>Query + document → joint encoding<br><strong>score = f(q, d)</strong></dd>
+        </div>
+
+        <div><dt>Hypencoder</dt>
+          <p class="thesis-meta">A trade-off in speed and quality</p>
+          <dd>Query → scoring network<br><strong>score = f<sub>q</sub>(d)</strong></dd>
+        </div>
+      </dl>
+      <h3>My experimental work</h3>
+      <ul>
+        <li>Retrained Hypencoder on MS MARCO dataset and evaluated its reproducibility.</li>
+        <li>Analysed Q-Net weights, query clusters and token-level saliency.</li>
+        <li>Compared Hypencoder with a control bi-encoder distilled from BM25, BGE-v2 and MXBAI teacher signals.</li>
+      </ul>
+      <p class="thesis-meta">250,000 training steps<br>
+                             8 × NVIDIA H100<br>
+                             Training setup: thesis p. 33</p>
+    </section>
+    <section aria-labelledby="thesis-results">
+      <h2 id="thesis-results">Results</h2>
+      <p>More flexible scoring did not produce a universal advantage. 
+        Results depended on the dataset and stronger teachers did not consistently improve the student.</p>
+      <details>
+        <summary>Teacher comparison</summary>
+        <figure class="thesis-chart">
+        <label class="thesis-teacher-label" for="thesis-teacher">Teacher signal</label>
+        <select id="thesis-teacher" class="thesis-teacher">
+          <option value="BM25" data-scores="0.244,0.327,0.746,0.088,0.148,0.261">BM25</option>
+          <option value="BGE-v2" data-scores="0.545,0.610,0.803,0.251,0.319,0.340">BGE-v2</option>
+          <option value="MXBAI" data-scores="0.510,0.606,0.856,0.272,0.329,0.347" selected>MXBAI</option>
+        </select>
+        <figcaption aria-live="polite">MXBAI distillation</figcaption>
+        <p class="thesis-meta">nDCG@10: Shared scale from 0 to 1. Higher is better.</p>
+        <p class="thesis-meta">Control: Bi-encoder distilled from the corresponding teacher model.</p>
+        <h3>TREC-COVID</h3>
+        <div class="thesis-bar"><span>Control</span><meter min="0" max="1" value="0.510">0.510</meter><b>0.510</b></div>
+        <div class="thesis-bar"><span>Hypencoder</span><meter min="0" max="1" value="0.606">0.606</meter><b>0.606</b></div>
+        <div class="thesis-bar"><span>Teacher</span><meter min="0" max="1" value="0.856">0.856</meter><b>0.856</b></div>
+        <h3>Touché v2</h3>
+        <div class="thesis-bar"><span>Control</span><meter min="0" max="1" value="0.272">0.272</meter><b>0.272</b></div>
+        <div class="thesis-bar"><span>Hypencoder</span><meter min="0" max="1" value="0.329">0.329</meter><b>0.329</b></div>
+        <div class="thesis-bar"><span>Teacher</span><meter min="0" max="1" value="0.347">0.347</meter><b>0.347</b></div>
+        <p class="thesis-meta">Table 5.4 p. 47: Hypencoder’s gains over the control on these datasets are significant (p &lt; 0.05); it remains significantly below the teacher.</p>
+        </figure>
+      </details>
+      <details>
+        <summary>Reproduction benchmark scores</summary>
+        <p>Independently retrained Hypencoder, Table 5.1 (p. 37). 
+          Scores use nDCG@10 except MS MARCO Dev, which uses MRR@10.</p>
+        <table><thead><tr><th scope="col">Dataset</th><th scope="col">Score</th></tr></thead><tbody>
+          <tr><th scope="row">TREC DL ’19 &amp; ’20</th><td>0.727</td></tr>
+          <tr><th scope="row">MS MARCO Dev</th><td>0.320</td></tr>
+          <tr><th scope="row">TREC-COVID</th><td>0.661</td></tr>
+          <tr><th scope="row">NFCorpus</th><td>0.329</td></tr>
+          <tr><th scope="row">FiQA</th><td>0.322</td></tr>
+          <tr><th scope="row">Touché v2</th><td>0.220</td></tr>
+          <tr><th scope="row">DBPedia</th><td>0.418</td></tr>
+        </tbody></table>
+        <p>The thesis reports significant drops against the official checkpoint on MS MARCO Dev and Touché v2.</p>
+      </details>
+      <details>
+        <summary>Inside the generated networks</summary>
+        <p>Across 32 queries in eight categories, weight variation was greatest at the input layer: 
+          relative standard deviation was 98.11% at Layer 0 and 32.56% at Layer 6.</p>
+        <p>I also explored weight fingerprints from 1,000 MS MARCO queries using UMAP and 
+          token-level score sensitivity for three query–document pairs. 
+          These visual analyses are exploratory, rather than causal explanations.</p>
+        <p class="thesis-meta">Q-Net analysis: thesis pp. 38–46</p>
+      </details>
+    </section>
+    <section aria-labelledby="thesis-conclusion">
+      <h2 id="thesis-conclusion">Conclusion</h2>
+      <p>The remaining gap to cross-encoder teachers suggests a bottleneck in pooled document representations: 
+        a flexible scorer cannot recover word-level details that its input has lost.</p>
+      <p>I propose <strong>HypenColBERT</strong> as future work: apply query-generated scoring to individual 
+        document-token vectors. 
+        This could preserve more detail, at the cost of a larger index and more computation. 
+        It has not been evaluated in this thesis.</p>
+      <p class="thesis-meta">Conclusion and future work: thesis pp. 53–54</p>
+    </section>
+    <section aria-labelledby="thesis-resources-heading">
+      <h2 id="thesis-resources-heading">Resources</h2>
+      <nav class="thesis-resources" aria-label="Thesis resources">
+      <a href="thesis.pdf" target="_blank" rel="noopener noreferrer">Paper</a>
+      <a href="https://github.com/Eashwar-22/Neural_Adaptability_Reproduction_of_Hypencoder" target="_blank" rel="noopener noreferrer">Github</a>
+      <a href="https://hypencoder-study.vercel.app/" target="_blank" rel="noopener noreferrer">Detailed Walkthrough</a>
+      </nav>
+    </section>
+  </article>
+</template>
